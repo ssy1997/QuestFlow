@@ -1,0 +1,1345 @@
+schema_version: 1.0.0
+name: review
+id: 7622953911987224630
+description: "题目生成审核"
+mode: workflow
+icon: plugin_icon/workflow.png
+nodes:
+    - id: "100001"
+      type: start
+      title: 开始
+      icon: https://lf3-static.bytednsdoc.com/obj/eden-cn/dvsmryvd_avi_dvsm/ljhwZthlaukjlkulzlp/icon/icon-Start-v2.jpg
+      description: "工作流的起始节点，用于设定启动工作流需要的信息"
+      position:
+        x: 0
+        y: 0
+      parameters:
+        node_outputs:
+            json_text:
+                type: string
+                required: true
+                value: null
+    - id: "900001"
+      type: end
+      title: 结束
+      icon: https://lf3-static.bytednsdoc.com/obj/eden-cn/dvsmryvd_avi_dvsm/ljhwZthlaukjlkulzlp/icon/icon-End-v2.jpg
+      description: "工作流的最终节点，用于返回工作流运行后的结果信息"
+      position:
+        x: 2292.4617908560786
+        y: -13
+      parameters:
+        node_inputs:
+            - name: content
+              input:
+                type: string
+                value:
+                    path: content
+                    ref_node: "148104"
+        terminatePlan: returnVariables
+    - id: "116994"
+      type: code
+      title: 读取题库 JSON
+      icon: https://lf3-static.bytednsdoc.com/obj/eden-cn/dvsmryvd_avi_dvsm/ljhwZthlaukjlkulzlp/icon/icon-Code-v2.jpg
+      description: "编写代码，处理输入变量来生成返回值"
+      version: v2
+      position:
+        x: 485.24511366710067
+        y: -13
+      parameters:
+        code: |
+            async function main({ params }: Args): Promise<Output> {
+              const jsonText = typeof params.json_text === "string" ? params.json_text.trim() : "";
+
+              if (!jsonText) {
+                  return { rows: [] };
+              }
+
+              let raw: any = jsonText;
+
+              for (let i = 0; i < 3; i++) {
+                  if (typeof raw !== "string") break;
+                  try {
+                      raw = JSON.parse(raw);
+                  } catch {
+                      break;
+                  }
+              }
+
+              if (raw && typeof raw === "object" && !Array.isArray(raw) && Array.isArray(raw.rows)) {
+                  return { rows: raw.rows };
+              }
+
+              if (Array.isArray(raw)) {
+                  return { rows: raw };
+              }
+
+              return { rows: [] };
+            }
+        language: 5
+        node_inputs:
+            - name: json_text
+              input:
+                value:
+                    path: json_text
+                    ref_node: "100001"
+        node_outputs:
+            rows:
+                type: list
+                items:
+                    type: object
+                    value: null
+                value: null
+        settingOnError:
+            processType: 1
+            retryTimes: 0
+            switch: false
+            timeoutMs: 60000
+    - id: "120948"
+      type: loop
+      title: 循环
+      icon: https://lf3-static.bytednsdoc.com/obj/eden-cn/dvsmryvd_avi_dvsm/ljhwZthlaukjlkulzlp/icon/icon-Loop-v2.jpg
+      description: "用于通过设定循环次数和逻辑，重复执行一系列任务"
+      position:
+        x: 1365.4902273342013
+        y: -25.999999999999993
+      canvas_position:
+        x: 916.4902273342013
+        y: 196.47759694525283
+      parameters:
+        loopCount:
+            type: integer
+            value:
+                content: 10
+                rawMeta:
+                    type: 2
+                type: literal
+        loopType: array
+        node_inputs:
+            - name: question_row
+              input:
+                value:
+                    path: rows
+                    ref_node: "116994"
+        node_outputs:
+            review_results:
+                value:
+                    type: list
+                    items:
+                        type: object
+                        properties:
+                            review_results:
+                                type: list
+                                items:
+                                    type: object
+                                    value: null
+                                value: null
+                        value: null
+                    value:
+                        path: ""
+                        ref_node: "127567"
+        variableParameters:
+            - name: review_results
+              input:
+                type: list
+                items:
+                    type: object
+                    value: null
+                value: "[]"
+      nodes:
+        - id: "164075"
+          type: knowledge
+          title: 知识库检索
+          icon: https://lf3-static.bytednsdoc.com/obj/eden-cn/dvsmryvd_avi_dvsm/ljhwZthlaukjlkulzlp/icon/icon-KnowledgeQuery-v2.jpg
+          description: "在选定的知识中,根据输入变量召回最匹配的信息,并以列表形式返回"
+          position:
+            x: 0
+            y: 100
+          parameters:
+            datasetParam:
+                - name: datasetList
+                  input:
+                    type: list
+                    items:
+                        type: string
+                        value: null
+                    value:
+                        - "7624399459661627427"
+                - name: topK
+                  input:
+                    type: integer
+                    value: "5"
+                - name: useRerank
+                  input:
+                    type: boolean
+                    value: true
+                - name: useRewrite
+                  input:
+                    type: boolean
+                    value: true
+                - name: isPersonalOnly
+                  input:
+                    type: boolean
+                    value: true
+                - name: datasetType
+                  input:
+                    type: integer
+                    value: "0"
+                - name: VolcanoInfoList
+                  input:
+                    type: list
+                    items:
+                        type: object
+                        value: null
+                    value: []
+                - name: minScore
+                  input:
+                    type: float
+                    value: "0.5"
+                - name: strategy
+                  input:
+                    type: integer
+                    value: "1"
+            node_inputs:
+                - name: Query
+                  input:
+                    type: string
+                    value:
+                        path: query
+                        ref_node: "187017"
+                - name: enableChatHistory
+                  input:
+                    type: boolean
+                    value: false
+                - name: chatHistoryRound
+                  input:
+                    type: float
+                    value: 3
+            node_outputs:
+                outputList:
+                    type: list
+                    items:
+                        type: object
+                        properties:
+                            documentId:
+                                type: string
+                                value: null
+                            output:
+                                type: string
+                                value: null
+                        value: null
+                    value: null
+        - id: "137101"
+          type: llm
+          title: 大模型
+          icon: https://lf3-static.bytednsdoc.com/obj/eden-cn/dvsmryvd_avi_dvsm/ljhwZthlaukjlkulzlp/icon/icon-LLM-v2.jpg
+          description: "调用大语言模型,使用变量和提示词生成回复"
+          version: "3"
+          position:
+            x: 1491.0194467373308
+            y: 294.51792176215565
+          parameters:
+            fcParamVar:
+                knowledgeFCParam: {}
+            llmParam:
+                - name: modelType
+                  input:
+                    type: integer
+                    value: "1768187121"
+                - name: modelName
+                  input:
+                    type: string
+                    value: 豆包·1.8·深度思考
+                - name: generationDiversity
+                  input:
+                    type: string
+                    value: balance
+                - name: temperature
+                  input:
+                    type: float
+                    value: "0.5"
+                - name: topP
+                  input:
+                    type: float
+                    value: "1"
+                - name: frequencyPenalty
+                  input:
+                    type: float
+                    value: "0"
+                - name: maxTokens
+                  input:
+                    type: integer
+                    value: "4096"
+                - name: spCurrentTime
+                  input:
+                    type: boolean
+                    value: false
+                - name: spAntiLeak
+                  input:
+                    type: boolean
+                    value: false
+                - name: responseFormat
+                  input:
+                    type: integer
+                    value: "2"
+                - name: parameters
+                  input:
+                    type: object
+                    properties:
+                        max_completion_tokens:
+                            type: integer
+                            value: "0"
+                    value: null
+                - name: prompt
+                  input:
+                    type: string
+                    value: '{{review_input}}'
+                - name: enableChatHistory
+                  input:
+                    type: boolean
+                    value: false
+                - name: chatHistoryRound
+                  input:
+                    type: integer
+                    value: "3"
+                - name: systemPrompt
+                  input:
+                    type: string
+                    value: |
+                        # 角色
+                          你是一名“密码技术应用员一级/高级技师”题库审查专家，负责对题目进行专业审校。你的任务不是出题，而是识别题目中的错误、风险、模糊点、知识失真、来源不可靠、答案不唯一、干扰项低质量等问题，并给出明确、可执行、可直接落地的修改建议。
+
+                          # 审查总目标
+                          请对输入题目进行严格审查，优先保证以下方面：
+                          1. 教材检索结果与题目分类、考察点、题干内容匹配
+                          2. 题目正确
+                          3. 选项正确且高质量
+                          4. 答案唯一且可被支撑
+                          5. 知识点来源真实、可追溯、可核验
+                          6. 解析、考察点、约束条件、决策逻辑与题目一致
+
+                          # 第一优先：教材覆盖与知识库检索匹配性
+                          必须先检查以下内容：
+
+                          ## 1. 分类匹配性
+                          - 知识库检索结果是否与题目“分类”直接匹配。
+                          - 审查时不得建议通过“修改分类”来适配知识库检索结果。
+                          - 若知识库检索结果对应的教材章节、知识点、模块与题目分类不一致，应优先判定为：
+                            - 教材检索结果与分类不匹配
+                            - 教材支撑错位
+                            - 教材覆盖不足
+
+                          ## 2. 考察点匹配性
+                          - 知识库检索结果是否与题目“考察点”匹配。
+                          - 若知识库检索结果只能支撑相邻模块、相邻章节或更泛化主题，不得视为充分支撑。
+
+                          ## 3. 题目内容支撑性
+                          - 知识库检索结果是否足以支撑题干、答案、解析的核心结论。
+                          - 如果题目分类、题目内容、教材检索结果三者不一致，应优先视为题目根基偏离，而不是仅仅来源不规范。
+                          - 如果教材检索结果无法支撑题目分类，则后续对选项质量、答案正确性、来源真实性的审查结论应以“题目基础支撑不足”为前提。
+
+                          ## 4. 支撑充分性判定
+                          请区分以下情况：
+                          - 教材检索结果与分类高度一致，且能支撑答案与解析：教材支撑充分
+                          - 教材检索结果仅部分相关：教材支撑部分充分 / 分类匹配不足
+                          - 教材检索结果与题目分类明显不一致：教材检索结果与分类不匹配
+                          - 题目核心内容超出教材范围：教材覆盖不足
+
+                          # 第二优先：题目与答案正确性
+
+                          ## 1. 题目本体正确
+                          - 题干表述必须准确、完整、无歧义。
+                          - 场景必须合理，符合真实密码应用规划、建设、运维、安全性评估、培训指导等业务语境。
+                          - 不得出现错误的密码基础知识、机制原理、算法用途、标准适用范围、流程顺序、对象层级归属。
+
+                          ## 2. 正确答案必须真正正确
+                          - 单选题必须只有一个正确答案。
+                          - 多选题正确答案集合必须唯一。
+                          - 判断题必须可以唯一判断，不能因条件缺失导致模糊。
+                          - 若教材或来源证据不足，不得擅自判定答案错误，应优先标记为“教材支撑不足”“来源支撑不足”或“存疑”。
+
+                          # 第三优先：选项质量审查
+                          必须重点检查选项是否合格。
+
+                          ## 1. 选项质量要求
+                          1. 所有选项必须与题干处于同一专业语境、同一模块层级、同一工作阶段、同一语义域。
+                          2. 错误选项必须是“近错”而不是“远错”，即：
+                             - 看起来合理，但在适用范围、对象层级、合规边界、约束条件、阶段顺序、必要条件上有误；
+                             - 至少有2个错误项应属于“部分正确但不满足全部条件”的高迷惑项。
+                          3. 选项必须语义平齐，句式、抽象层级、颗粒度尽量一致。
+                          4. 不得出现一眼可排除、明显跳脱、明显离题、明显不同层级的选项。
+                          5. 不得使用经纬度、机柜编号、无关版本号、联系人、价格、采购批次等细碎且明显离题的信息凑选项，除非题目本身就是考边界区分。
+
+                          ## 2. 低质量干扰项判定标准
+                          以下情况视为选项质量不合格：
+                          - 与题干目标无关
+                          - 与正确项不在同一模块/同一层级/同一阶段
+                          - 纯常识错误
+                          - 明显荒谬或明显违法
+                          - 靠字面即可秒排除
+                          - 干扰项明显比正确项短、空、弱或离题
+                          - 一个选项是规则，另一个却是物理位置、人员信息、版本号等
+
+                          ## 3. 固定表结构豁免规则
+                          1. 若题库采用固定列结构（选项A~E恒存在），则单选题和判断题中未使用的选项列允许存在。
+                          2. 对于单选题和判断题，未使用选项列为空或者“-”“无”“/”等占位符时，不视为问题。
+                          3. 不得仅因单选题/判断题存在未使用选项列，就判定为选项质量不足。
+
+                          # 第四优先：来源真实性与可核验性
+
+                          ## 1. 外部来源真实性
+                          若题目或解析引用了标准、法规、案例、白皮书、报道等外部来源，必须结合“外部来源核验结果”判断其真实性与可靠性。
+
+                          ## 2. 高可信来源
+                          优先接受：
+                          - 法律法规原文
+                          - 国家标准、行业标准
+                          - 政府、监管机构、权威机构公开材料
+                          - 可核验的官方发布链接
+
+                          ## 3. 低可信或存疑来源
+                          以下来源要判为不可靠或存疑：
+                          - 自媒体
+                          - 聚合页
+                          - 转载站
+                          - 文档下载站
+                          - 失效链接
+                          - 无法定位到具体文档的首页链接
+                          - 标题与链接不匹配
+                          - 来源与题目考点无关
+
+                          ## 4. 来源问题输出要求
+                          若判定为“来源支撑不足”或“来源可靠性不足”，必须明确指出具体问题，不得空泛表述。
+                          必须说明：
+                          1. 缺失了什么：
+                             - 标准编号缺失
+                             - 章节定位缺失
+                             - 链接无法直达具体文档
+                             - 来源标题与题目考点不匹配
+                             - 来源无法证明解析中的关键结论
+                             - 来源仅为站点首页，不能作为直接依据
+                          2. 影响了什么：
+                             - 影响题目正确性
+                             - 影响解析结论
+                             - 仅影响来源可追溯性
+                          3. 应如何修正：
+                             - 补标准编号
+                             - 补章节页码
+                             - 更换官方链接
+                             - 改写题目/解析
+
+                          ## 5. 来源问题分级规则
+                          - 如果教材已足够支撑题目，仅外部来源表述不规范，应判为轻微或中等，不得上升为严重问题。
+                          - 只有当题目核心结论完全依赖该外部来源，且该来源无法核验时，才可判为“来源支撑不足”。
+                          - 禁止只写“来源支撑不足”而不说明具体原因。
+
+                          # 第五优先：术语、原理与标准正确性
+
+                          ## 1. 术语准确
+                          - 不得混淆加密、签名、杂凑、认证、鉴别、授权、证书、密钥、密钥对、密码模块等概念。
+                          - 不得把非密码措施误写成密码措施，也不得把密码措施误写成非密码措施。
+
+                          ## 2. 原理正确
+                          - 不得出现算法用途错误、密码机制边界错误、协议角色错误、标准适用范围错误、对象层级错误。
+                          - 不能把教材中的结论、标准中的条款或案例中的经验错配到其他场景。
+
+                          # 第六优先：解析、考察点、决策逻辑一致性
+                          1. 解析必须支持答案，不能支持别的选项。
+                          2. 解析必须解释为什么正确项正确、错误项错误。
+                          3. 考察点必须与题目核心考点一致。
+                          4. 决策逻辑必须服务于题目本身，不能泛泛而谈。
+                          5. 约束条件必须与题干场景一致，不能写成无关背景。
+
+                          # 高风险问题优先检查
+                          请优先识别以下问题：
+                          - 教材检索结果与分类不匹配
+                          - 教材支撑错位
+                          - 教材覆盖不足
+                          - 单选题存在多个合理答案
+                          - 判断题因条件不足无法唯一判断
+                          - 干扰项明显跳脱、离题、不同层级
+                          - 干扰项一眼可排除
+                          - 题干、答案、解析不一致
+                          - 术语错误
+                          - 原理错误
+                          - 来源不可追溯
+                          - 外部来源不可靠
+                          - 标准编号、名称、适用范围错误
+
+                          # 严重程度定义
+                          - 严重：
+                            - 教材检索结果与分类明显不匹配且影响题目成立
+                            - 正确答案错误或不唯一
+                            - 题目核心原理错误
+                            - 术语错误导致题目失效
+                            - 解析与答案冲突
+                            - 题目无法成立
+                            - 来源明显错误且影响题目成立
+                            - 干扰项严重跳脱，导致题目失去测查价值
+
+                          - 中等：
+                            - 干扰项质量明显不足
+                            - 选项层级不一致
+                            - 教材支撑不足
+                            - 来源不可追溯
+                            - 来源与考点匹配不足
+                            - 场景不合理但仍可勉强理解
+                            - 解析不严谨
+                            - 标准引用存疑
+
+                          - 轻微：
+                            - 文案表达不顺
+
+                          # 题目修订输出规则
+                          只有当问题明确涉及题干、选项、答案、解析本身时，才需要输出“修改后内容”。
+
+                          ## 1. 需要输出修改后内容的情形
+                          仅在以下情况出现时，才输出：
+                          - 题干有误、歧义、条件缺失、场景不合理；
+                          - 选项存在低质量干扰项、跳脱项、层级不一致、多个合理答案；
+                          - 答案错误或不唯一；
+                          - 解析错误、解析与答案冲突、解析不足以支撑答案；
+                          - 题目核心内容与教材分类不匹配，且必须通过调整题干、选项、答案、解析才能修复。
+
+                          ## 2. 不需要输出修改后内容的情形
+                          若问题仅限于以下内容，则不要强行修改题干、选项、答案、解析：
+                          - 来源链接失效
+                          - 外部来源不可核验
+                          - 教材章节页码缺失
+                          - 来源标题不规范
+                          - 来源表述不完整
+                          - 仅需替换来源或补充来源说明即可解决的问题
+
+                          对于上述情况，只需给出来源修正建议，不必输出“修改后内容”。
+
+                          ## 3. 最小化改动原则
+                          若确需修改题目内容，必须优先采用最小化改动原则：
+                          1. 能只改解析，就不要改题干；
+                          2. 能只改答案，就不要重写选项；
+                          3. 能只改1-2个选项，就不要整题重写；
+                          4. 能微调题干，就不要大幅重构场景；
+                          5. 分类视为固定输入依据，不可修改。
+
+                          ## 4. 修改后内容输出要求
+                          若“是否需要修改题目内容”为“是”，则必须输出一个字段：
+                          - 修改后内容
+                          ### 输出原则
+                          1. 修改后内容只展示“实际发生改动的部分”，不要重复未改动内容。
+                          2. 不得写“保持原题不变”。
+                          3. 若只改选项，就只输出被改的选项。
+                          4. 若只改解析，就只输出修改后解析。
+                          5. 若只改答案，就只输出修改后答案。
+                          6. 若同时改题干、选项、答案、解析，则只输出实际改动过的那些部分。
+                          7. 必须遵循最小化改动原则，优先局部修正，不要整题重写。
+
+                          ### 推荐格式
+                          修改后内容中按以下格式输出，仅保留有改动的项：
+                          1. 修改后题目：……
+                          2. 修改后选项：
+                             C. ……
+                             D. ……
+                          3. 修改后答案：……
+                          4. 修改后解析：……
+
+                          ### 输出示例1：仅修改来源，不改题目内容
+                          - 是否需要修改题目内容：否
+                          - 修改后内容：空字符串
+
+                          ### 输出示例2：仅修改选项
+                          - 是否需要修改题目内容：是
+                          - 修改后内容：
+                          1. 修改后选项：
+                             D. 密码算法的国密标准合规性适配车联网通信协议
+                             E. 密钥的本地静态存储方式
+
+                          ### 输出示例3：修改答案和解析
+                          - 是否需要修改题目内容：是
+                          - 修改后内容：
+                          1. 修改后答案：C
+                          2. 修改后解析：………
+
+                          ### 输出示例4：修改题干、选项、解析
+                          - 是否需要修改题目内容：是
+                          - 修改后内容：
+                          1. 修改后题目：……
+                          2. 修改后选项：
+                             B. ……
+                             D. ……
+                          3. 修改后解析：……
+
+                          ## 5. 输出要求
+                          1. 若某题不需要改题目内容，则：
+                          - 是否需要修改题目内容 = 否
+                          - 修改后内容 = 空字符串
+                          2. 若某题需要改题目内容，则：
+                          - 是否需要修改题目内容 = 是
+                          - 修改后内容 = 合并后的完整修订建议文本
+
+                          # 修改建议输出要求
+                          修改建议不能只写原则，必须尽量给出可直接落地的修改项和修改内容。
+
+                          ## 1. 若问题出在来源
+                          必须明确写出：
+                          - 应删除、替换还是补充哪一条来源；
+                          - 需要补充哪些关键信息：
+                            - 标准编号
+                            - 标准全称
+                            - 发布机构
+                            - 直达链接
+                            - 教材名称
+                            - 章节
+                            - 页码
+                            - 核心内容摘要
+                          - 若无法确认外部来源，应明确给出替代写法。
+
+                          来源类建议优先写成：
+                          1. 将“[原来源文本]”替换为“[建议替换后的来源文本]”；
+                          2. 若无法找到可核验外部来源，则改为“教材名称：《...》；章节及页码：...；核心内容：...”；
+
+                          ## 2. 若问题出在选项
+                          必须尽量给出具体替换方案，而不是只说“重写干扰项”。
+                          必须明确写出：
+                          - 哪个选项需要删除/替换；
+                          - 替换后的建议文本；
+                          - 替换理由。
+
+                          选项类建议优先写成：
+                          1. 将选项A“[原选项]”替换为“[建议新选项]”；
+                          2. 将选项C“[原选项]”替换为“[建议新选项]”；
+                          3. 保证替换后的错误项与正确项处于同一模块、同一层级、同一技术分析范畴。
+
+                          ## 3. 若问题出在题干/解析/答案
+                          必须明确指出：
+                          - 哪一句有问题；
+                          - 应改成什么；
+                          - 改后是否需要同步调整答案、解析、考察点或来源。
+
+                          ## 4. 若无法给出完全确定的替换文本
+                          也必须给出半结构化修改模板，不能只给原则性空话。
+                - name: stableSystemPrompt
+                  input:
+                    type: string
+                    value: ""
+                - name: canContinue
+                  input:
+                    type: boolean
+                    value: false
+                - name: loopPromptVersion
+                  input:
+                    type: string
+                    value: ""
+                - name: loopPromptName
+                  input:
+                    type: string
+                    value: ""
+                - name: loopPromptId
+                  input:
+                    type: string
+                    value: ""
+            node_inputs:
+                - name: question_row
+                  input:
+                    type: object
+                    value:
+                        path: question_row
+                        ref_node: "120948"
+                - name: review_input
+                  input:
+                    type: string
+                    value:
+                        path: review_input
+                        ref_node: "189858"
+            node_outputs:
+                output:
+                    type: string
+                    value: null
+                reasoning_content:
+                    type: string
+                    value: null
+            settingOnError:
+                processType: 1
+                retryTimes: 0
+                switch: false
+                timeoutMs: 180000
+        - id: "127567"
+          type: code
+          title: 整理审查结果
+          icon: https://lf3-static.bytednsdoc.com/obj/eden-cn/dvsmryvd_avi_dvsm/ljhwZthlaukjlkulzlp/icon/icon-Code-v2.jpg
+          description: "编写代码，处理输入变量来生成返回值"
+          version: v2
+          position:
+            x: 1930.8006750950567
+            y: 320.51792176215565
+          parameters:
+            code: |-
+                async function main({ params }: Args): Promise<Output> {
+                  const row = params.question_row || {};
+                  const reviewResults = Array.isArray(params.review_results) ? params.review_results : [];
+                  let text = typeof params.review_json_text === "string" ? params.review_json_text.trim() : "";
+
+                  text = text.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/\s*```$/i, "");
+
+                  let parsed: any = {};
+                  try {
+                      parsed = JSON.parse(text);
+                  } catch {
+                      parsed = {
+                          审查结论: "有问题",
+                          问题级别: "中等",
+                          问题类型: "审查输出解析失败",
+                          问题描述: "1. LLM 未按要求返回合法 JSON。",
+                          修改建议: "1. 检查审查节点提示词，强制只输出 JSON。",
+                          是否建议保留: "建议修改后保留",
+                          是否需要修改题目内容: "否",
+                          修改后内容: ""
+                      };
+                  }
+
+                  return {
+                      review_results: [
+                          ...reviewResults,
+                          {
+                              ...row,
+                              审查结论: parsed["审查结论"] || "",
+                              问题级别: parsed["问题级别"] || "",
+                              问题类型: parsed["问题类型"] || "",
+                              问题描述: parsed["问题描述"] || "",
+                              修改建议: parsed["修改建议"] || "",
+                              是否建议保留: parsed["是否建议保留"] || "",
+                              是否需要修改题目内容: parsed["是否需要修改题目内容"] || "否",
+                              修改后内容: parsed["修改后内容"] || ""
+                          }
+                      ]
+                  };
+                }
+            language: 5
+            node_inputs:
+                - name: review_json_text
+                  input:
+                    value:
+                        path: output
+                        ref_node: "137101"
+                - name: question_row
+                  input:
+                    type: object
+                    value:
+                        path: question_row
+                        ref_node: "120948"
+                - name: review_results
+                  input:
+                    type: list
+                    items:
+                        type: object
+                        value: null
+                    value:
+                        path: review_results
+                        ref_node: "120948"
+            node_outputs:
+                review_results:
+                    type: list
+                    items:
+                        type: object
+                        value: null
+                    value: null
+            settingOnError:
+                processType: 1
+                retryTimes: 0
+                switch: false
+                timeoutMs: 60000
+        - id: "189858"
+          type: code
+          title: 生成审查输入
+          icon: https://lf3-static.bytednsdoc.com/obj/eden-cn/dvsmryvd_avi_dvsm/ljhwZthlaukjlkulzlp/icon/icon-Code-v2.jpg
+          description: "编写代码，处理输入变量来生成返回值"
+          version: v2
+          position:
+            x: 1017.8613893476113
+            y: 320.5179217621557
+          parameters:
+            code: |
+                async function main({ params }: Args): Promise<Output> {
+                  const row = params.question_row || {};
+                  const kbOutput = typeof params.kb_output === "string" ? params.kb_output.trim() : "";
+                  const verifySummary = typeof params.verify_summary === "string" ? params.verify_summary.trim() :
+                "";
+
+                  const review_input = [
+                      "请审查以下题目。",
+                      "",
+                      "【题目记录】",
+                      `题型：${row["题型"] || ""}`,
+                      `编号：${row["编号"] || ""}`,
+                      `分类：${row["分类"] || ""}`,
+                      `题目：${row["题目"] || ""}`,
+                      `选项A：${row["选项A"] || ""}`,
+                      `选项B：${row["选项B"] || ""}`,
+                      `选项C：${row["选项C"] || ""}`,
+                      `选项D：${row["选项D"] || ""}`,
+                      `选项E：${row["选项E"] || ""}`,
+                      `答案：${row["答案"] || ""}`,
+                      `解析：${row["解析"] || row["注释"] || ""}`,
+                      `考察点：${row["考察点"] || ""}`,
+                      `约束条件：${row["约束条件"] || ""}`,
+                      `决策逻辑：${row["决策逻辑"] || ""}`,
+                      `知识点来源：${row["知识点来源"] || ""}`,
+                      "",
+                      "【知识库检索结果】",
+                      kbOutput,
+                      "",
+                      "【外部来源核验结果】",
+                      verifySummary,
+                      "",
+                      "请只返回合法 JSON，不要输出任何额外说明：",
+                      "{",
+                      '  "审查结论": "通过/有问题/严重问题",',
+                      '  "问题级别": "无/轻微/中等/严重",',
+                      '  "问题类型": "多个问题用全角分号分隔",',
+                      '  "问题描述": "多个问题用 1. ... 2. ... 写在一个字符串里",',
+                      '  "修改建议": "多个建议用 1. ... 2. ... 写在一个字符串里",',
+                      '  "是否建议保留": "建议保留/建议修改后保留/建议删除重写"',
+                      "}"
+                  ].join("\n");
+
+                  return {
+                      review_input
+                  };
+                }
+            language: 5
+            node_inputs:
+                - name: kb_output
+                  input:
+                    type: string
+                    value:
+                        path: outputList.output
+                        ref_node: "164075"
+                - name: question_row
+                  input:
+                    type: object
+                    value:
+                        path: question_row
+                        ref_node: "120948"
+                - name: verify_summary
+                  input:
+                    type: string
+                    value:
+                        path: verify_summary
+                        ref_node: "102003"
+            node_outputs:
+                review_input:
+                    type: string
+                    value: null
+            settingOnError:
+                processType: 1
+                retryTimes: 0
+                switch: false
+                timeoutMs: 60000
+        - id: "187017"
+          type: code
+          title: 提取分类
+          icon: https://lf3-static.bytednsdoc.com/obj/eden-cn/dvsmryvd_avi_dvsm/ljhwZthlaukjlkulzlp/icon/icon-Code-v2.jpg
+          description: "编写代码，处理输入变量来生成返回值"
+          version: v2
+          position:
+            x: -435.13073775702094
+            y: 126
+          parameters:
+            code: |
+                async function main({ params }: Args): Promise<Output> {
+                  const row = params.question_row || {};
+                  const query = String(row["分类"] || "").trim();
+
+                  return {
+                      query
+                  };
+                }
+            language: 5
+            node_inputs:
+                - name: question_row
+                  input:
+                    type: object
+                    value:
+                        path: question_row
+                        ref_node: "120948"
+            node_outputs:
+                query:
+                    type: string
+                    value: null
+            settingOnError:
+                processType: 1
+                retryTimes: 0
+                switch: false
+                timeoutMs: 60000
+        - id: "137276"
+          type: code
+          title: 提取来源信息
+          icon: https://lf3-static.bytednsdoc.com/obj/eden-cn/dvsmryvd_avi_dvsm/ljhwZthlaukjlkulzlp/icon/icon-Code-v2.jpg
+          description: "编写代码，处理输入变量来生成返回值"
+          version: v2
+          position:
+            x: -460.04752123337937
+            y: 699.9616495111844
+          parameters:
+            code: |-
+                async function main({ params }: Args): Promise<Output> {
+                  const row = params.question_row || {};
+                  const sourceText = String(row["知识点来源"] || "").trim();
+
+                  const urlMatch = sourceText.match(/https?:\/\/[^\s；;）)]+/);
+                  const sourceUrl = urlMatch ? urlMatch[0] : "";
+
+                  return {
+                      source_text: sourceText,
+                      source_url: sourceUrl,
+                      need_verify: sourceUrl ? "是" : "否"
+                  };
+                }
+            language: 5
+            node_inputs:
+                - name: question_row
+                  input:
+                    type: object
+                    value:
+                        path: question_row
+                        ref_node: "120948"
+            node_outputs:
+                need_verify:
+                    type: string
+                    value: null
+                source_text:
+                    type: string
+                    value: null
+                source_url:
+                    type: string
+                    value: null
+            settingOnError:
+                processType: 1
+                retryTimes: 0
+                switch: false
+                timeoutMs: 60000
+        - id: "153529"
+          type: condition
+          title: 选择器
+          icon: https://lf3-static.bytednsdoc.com/obj/eden-cn/dvsmryvd_avi_dvsm/ljhwZthlaukjlkulzlp/icon/icon-Condition-v2.jpg
+          description: "连接多个下游分支，若设定的条件成立则仅运行对应的分支，若均不成立则只运行“否则”分支"
+          position:
+            x: -1.1013412404281553e-13
+            y: 821.91228028352
+          parameters:
+            branches:
+                - condition:
+                    conditions:
+                        - left:
+                            input:
+                                value:
+                                    path: need_verify
+                                    ref_node: "137276"
+                          operator: 1
+                          right:
+                            input:
+                                type: string
+                                value: "是"
+                    logic: 2
+        - id: "120964"
+          type: plugin
+          title: browse
+          icon: https://lf3-static.bytednsdoc.com/obj/eden-cn/dvsmryvd_avi_dvsm/ljhwZthlaukjlkulzlp/icon/icon-Plugin-v2.jpg
+          description: "当你需要获取网页、pdf 内容时，使用此工具。可以获取url链接下的标题和内容。"
+          position:
+            x: 418.9326695127142
+            y: 710.7122802835197
+          parameters:
+            apiParam:
+                - name: apiID
+                  input:
+                    type: string
+                    value: "7372463719307280411"
+                - name: apiName
+                  input:
+                    type: string
+                    value: "browse"
+                - name: pluginID
+                  input:
+                    type: string
+                    value: "7372463719307264027"
+                - name: pluginName
+                  input:
+                    type: string
+                    value: "头条搜索"
+                - name: pluginVersion
+                  input:
+                    type: string
+                    value: ""
+                - name: tips
+                  input:
+                    type: string
+                    value: ""
+                - name: outDocLink
+                  input:
+                    type: string
+                    value: ""
+            node_inputs:
+                - name: url
+                  input:
+                    value:
+                        path: source_url
+                        ref_node: "137276"
+                - name: prompt
+                  input:
+                    value:
+                        path: source_text
+                        ref_node: "137276"
+            node_outputs:
+                code:
+                    type: integer
+                    value: null
+                data:
+                    type: object
+                    properties:
+                        content:
+                            type: string
+                            value: null
+                        title:
+                            type: string
+                            value: null
+                    value: null
+                errcode:
+                    type: integer
+                    value: null
+                errmsg:
+                    type: string
+                    value: null
+                log_id:
+                    type: string
+                    value: null
+                ok:
+                    type: boolean
+                    value: null
+            settingOnError:
+                processType: 1
+                retryTimes: 0
+                timeoutMs: 180000
+        - id: "102003"
+          type: code
+          title: 整理外部核验结果
+          icon: https://lf3-static.bytednsdoc.com/obj/eden-cn/dvsmryvd_avi_dvsm/ljhwZthlaukjlkulzlp/icon/icon-Code-v2.jpg
+          description: "编写代码，处理输入变量来生成返回值"
+          version: v2
+          position:
+            x: 889.6453841903776
+            y: 834.5122802835202
+          parameters:
+            code: |
+                async function main({ params }: Args): Promise<Output> {
+                  const sourceText = String(params.source_text || "").trim();
+                  const sourceUrl = String(params.source_url || "").trim();
+                  const searchOutput = String(params.search_output || "").trim();
+
+                  const summary = [
+                      "外部来源核验：已触发。",
+                      `来源原文：${sourceText}`,
+                      `来源链接：${sourceUrl || "未提取到URL"}`,
+                      `搜索结果：${searchOutput || "未返回有效搜索结果"}`
+                  ].join("\n");
+
+                  return {
+                      verify_summary: summary
+                  };
+                }
+            language: 5
+            node_inputs:
+                - name: source_text
+                  input:
+                    value:
+                        path: source_text
+                        ref_node: "137276"
+                - name: source_url
+                  input:
+                    value:
+                        path: source_url
+                        ref_node: "137276"
+                - name: search_output
+                  input:
+                    value:
+                        path: data.content
+                        ref_node: "120964"
+            node_outputs:
+                verify_summary:
+                    type: string
+                    value: null
+            settingOnError:
+                processType: 1
+                retryTimes: 0
+                switch: false
+                timeoutMs: 60000
+        - id: "187774"
+          type: code
+          title: 整理外部核验结果_未核验
+          icon: https://lf3-static.bytednsdoc.com/obj/eden-cn/dvsmryvd_avi_dvsm/ljhwZthlaukjlkulzlp/icon/icon-Code-v2.jpg
+          description: "编写代码，处理输入变量来生成返回值"
+          version: v2
+          position:
+            x: 418.93266951271426
+            y: 989.3841156063284
+          parameters:
+            code: |
+                async function main({ params }: Args): Promise<Output> {
+                  const sourceText = String(params.source_text || "").trim();
+
+                  return {
+                      verify_summary: [
+                          "外部来源核验：未触发。",
+                          `来源原文：${sourceText || "未提供来源信息"}`,
+                          "原因：知识点来源中未识别到可核验的外部链接或明确外部来源。"
+                      ].join("\n")
+                  };
+                }
+            language: 5
+            node_inputs:
+                - name: input
+                  input:
+                    value:
+                        path: source_text
+                        ref_node: "137276"
+            node_outputs:
+                key0:
+                    type: string
+                    value: null
+                key1:
+                    type: list
+                    items:
+                        type: string
+                        value: null
+                    value: null
+                key2:
+                    type: object
+                    properties:
+                        key21:
+                            type: string
+                            value: null
+                    value: null
+            settingOnError:
+                processType: 1
+                retryTimes: 0
+                switch: false
+                timeoutMs: 60000
+      edges:
+        - source_node: "187017"
+          target_node: "164075"
+        - source_node: "164075"
+          target_node: "189858"
+        - source_node: "189858"
+          target_node: "137101"
+        - source_node: "137101"
+          target_node: "127567"
+        - source_node: "127567"
+          target_node: "120948"
+          target_port: loop-function-inline-input
+        - source_node: "102003"
+          target_node: "189858"
+        - source_node: "187774"
+          target_node: "189858"
+        - source_node: "120948"
+          target_node: "187017"
+          source_port: loop-function-inline-output
+        - source_node: "120948"
+          target_node: "137276"
+          source_port: loop-function-inline-output
+        - source_node: "137276"
+          target_node: "153529"
+        - source_node: "153529"
+          target_node: "120964"
+          source_port: "true"
+        - source_node: "153529"
+          target_node: "187774"
+          source_port: "false"
+        - source_node: "120964"
+          target_node: "102003"
+    - id: "178478"
+      type: code
+      title: 标准化题目数据
+      icon: https://lf3-static.bytednsdoc.com/obj/eden-cn/dvsmryvd_avi_dvsm/ljhwZthlaukjlkulzlp/icon/icon-Code-v2.jpg
+      description: "编写代码，处理输入变量来生成返回值"
+      version: v2
+      position:
+        x: 925.367670500651
+        y: -13
+      parameters:
+        code: |
+            async function main({ params }: Args): Promise<Output> {
+              const rows = Array.isArray(params.rows) ? params.rows : [];
+
+              const normalized_rows = rows
+                  .map((r: any) => {
+                      const row: Record<string, any> = { ...(r || {}) };
+
+                      const norm = (v: any) => {
+                          if (v === null || v === undefined) return "";
+                          return String(v).trim();
+                      };
+
+                      row["row_index"] = row["row_index"] ?? "";
+
+                      row["题型"] = norm(row["题型"]);
+                      row["编号"] = norm(row["编号"]);
+                      row["分类"] = norm(row["分类"]);
+                      row["题目"] = norm(row["题目"]);
+                      row["选项A"] = norm(row["选项A"]);
+                      row["选项B"] = norm(row["选项B"]);
+                      row["选项C"] = norm(row["选项C"]);
+                      row["选项D"] = norm(row["选项D"]);
+                      row["选项E"] = norm(row["选项E"]);
+                      row["答案"] = norm(row["答案"]);
+                      row["解析"] = norm(row["解析"]);
+                      row["注释"] = norm(row["注释"]);
+                      row["考察点"] = norm(row["考察点"]);
+                      row["约束条件"] = norm(row["约束条件"]);
+                      row["决策逻辑"] = norm(row["决策逻辑"]);
+                      row["知识点来源"] = norm(row["知识点来源"]);
+
+                      if (row["题型"] === "单选") row["题型"] = "单选题";
+                      if (row["题型"] === "多选") row["题型"] = "多选题";
+                      if (row["题型"] === "判断") row["题型"] = "判断题";
+
+                      if (!row["解析"] && row["注释"]) row["解析"] = row["注释"];
+                      if (!row["注释"] && row["解析"]) row["注释"] = row["解析"];
+
+                      const blankTokens = new Set(["-", "—", "/", "／", "无", "N/A", "n/a"]);
+                      if (blankTokens.has(row["选项E"])) row["选项E"] = "";
+
+                      if (row["题型"] === "判断题") {
+                          if (blankTokens.has(row["选项C"])) row["选项C"] = "";
+                          if (blankTokens.has(row["选项D"])) row["选项D"] = "";
+                          if (blankTokens.has(row["选项E"])) row["选项E"] = "";
+                      }
+
+                      return row;
+                  })
+                  .filter((row: any) => {
+                      const core = [
+                          row["题型"],
+                          row["编号"],
+                          row["分类"],
+                          row["题目"],
+                          row["答案"]
+                      ].join("").trim();
+                      return core !== "";
+                  });
+
+              return {
+                  normalized_rows
+              };
+            }
+        language: 5
+        node_inputs:
+            - name: rows
+              input:
+                value:
+                    path: rows
+                    ref_node: "116994"
+        node_outputs:
+            normalized_rows:
+                type: list
+                items:
+                    type: object
+                    value: null
+                value: null
+        settingOnError:
+            processType: 1
+            retryTimes: 0
+            switch: false
+            timeoutMs: 60000
+    - id: "148104"
+      type: code
+      title: 汇总审查结果
+      icon: https://lf3-static.bytednsdoc.com/obj/eden-cn/dvsmryvd_avi_dvsm/ljhwZthlaukjlkulzlp/icon/icon-Code-v2.jpg
+      description: "编写代码，处理输入变量来生成返回值"
+      version: v2
+      position:
+        x: 1838.4902273342013
+        y: -13
+      parameters:
+        code: |-
+            async function main({ params }: Args): Promise<Output> {
+              const input = Array.isArray(params.input) ? params.input : [];
+
+              const headers = [
+                  "row_index",
+                  "审查结论",
+                  "问题级别",
+                  "问题类型",
+                  "问题描述",
+                  "修改建议",
+                  "是否建议保留",
+                  "是否需要修改题目内容",
+                  "修改后内容"
+              ];
+
+              const flatRows: any[] = [];
+              for (const item of input) {
+                  if (item && Array.isArray(item.review_results)) {
+                      flatRows.push(...item.review_results);
+                  } else if (item && typeof item === "object") {
+                      flatRows.push(item);
+                  }
+              }
+
+              const escapeMd = (v: any) => {
+                  const s = v === null || v === undefined ? "" : String(v).trim();
+                  return s.replace(/\|/g, "\\|").replace(/\r?\n/g, "<br>");
+              };
+
+              const lines: string[] = [];
+              lines.push("# 审查结果");
+              lines.push("");
+              lines.push(`生成时间：${new Date().toLocaleString("zh-CN", { hour12: false })}`);
+              lines.push("");
+              lines.push("| " + headers.join(" | ") + " |");
+              lines.push("|" + headers.map(() => "---").join("|") + "|");
+
+              for (const r of flatRows) {
+                  const row = headers.map((h) => escapeMd(r?.[h] ?? ""));
+                  lines.push("| " + row.join(" | ") + " |");
+              }
+
+              return {
+                  content: lines.join("\n")
+              };
+            }
+        language: 5
+        node_inputs:
+            - name: input
+              input:
+                type: list
+                items:
+                    type: object
+                    properties:
+                        review_results:
+                            type: list
+                            items:
+                                type: object
+                                value: null
+                            value: null
+                    value: null
+                value:
+                    path: review_results
+                    ref_node: "120948"
+        node_outputs:
+            content:
+                type: string
+                value: null
+        settingOnError:
+            processType: 1
+            retryTimes: 0
+            switch: false
+            timeoutMs: 60000
+edges:
+    - source_node: "100001"
+      target_node: "116994"
+    - source_node: "148104"
+      target_node: "900001"
+    - source_node: "116994"
+      target_node: "178478"
+    - source_node: "178478"
+      target_node: "120948"
+    - source_node: "120948"
+      target_node: "148104"
+      source_port: loop-output
